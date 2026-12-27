@@ -4,7 +4,7 @@
 
 **بتعمل إيه:** قايمة يومية بشحنات بوسطة اللي العميل طلب **تأجيلها** (`exception_code = 3`) ولسه ما اتقفلتش.
 موظف متابعة الشحن بيبعت لكل عميل رسالة واتساب **يدوي من رقمه هو**، والأداة بتسجّل النتيجة بس.
-**الإصدار:** `2.3.0` (`WORKER_VERSION`)
+**الإصدار:** `2.4.0` (`WORKER_VERSION`)
 
 > 🔴 **الريبو ده Worker وبس.** الواجهة `Bosta-Delivery-Follow-Up.html` عايشة في ريبو الهب
 > `Delivery-COD-Operations-Center` (نفس نمط `Courier-Names` / `Partial-Delivery`). أي تعديل على الشاشة بيتعمل هناك.
@@ -85,9 +85,11 @@ node check-log-values.mjs     # exit 0 قبل التسليم
 | المهارة | الإصدار |
 |---|---|
 | ecommoda-worker-builder | **v3.9.2** |
+| ecommoda-constants | v6.5.0 (§1 API Version فقط — باقي البنود ماتراجعتش) |
+| shopify-graphql-helper | v3.4.0 (بنود ترقية 2026-10 فقط §1B — باقي البنود ماتراجعتش) |
 
-> `ecommoda-constants` ما اتراجعتش في التمريرة دي — لو اتكتب الـ `tool`/`type` غلط في §7 هتبان في `log_value_alerts`.
+> `ecommoda-constants` §7 ما اتراجعتش (التمريرة دي §1 API Version بس) — لو اتكتب الـ `tool`/`type` غلط في §7 هتبان في `log_value_alerts`.
 
-آخر تحديث: 15-10-2026 — v1.0.1 (`getAccessToken`: تنضيف `CLIENT_ID`/`CLIENT_SECRET`/`SHOP_DOMAIN` من المسافات + رسالة فشل OAuth فيها سبب شوبيفاي بدل «400» وبس — اتكشف من أول `diag` حقيقي) · v1.0.0 (الإصدار الأول)
+آخر تحديث: 27-12-2026 — v2.4.0 (ترقية Shopify Admin API 2026-01 → 2026-10 — الـ URL بس؛ مستند GraphQL الوحيد اتأكد على 2026-10 بلا تعديل) · 15-10-2026 — v1.0.1 (`getAccessToken`: تنضيف `CLIENT_ID`/`CLIENT_SECRET`/`SHOP_DOMAIN` من المسافات + رسالة فشل OAuth فيها سبب شوبيفاي بدل «400» وبس — اتكشف من أول `diag` حقيقي) · v1.0.0 (الإصدار الأول)
 
 </div>

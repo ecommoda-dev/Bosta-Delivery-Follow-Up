@@ -3,7 +3,7 @@
 // Worker: bosta-delivery-follow-up-worker — EcomModa
 // Tool:   متابعة التأجيلات — شحنات بوسطة تحت التوصيل وعليها محاولة توصيل أو أكتر، وإرسال واتساب يدوي
 //
-// skills: worker-builder v3.9.2 — 15-10-2026
+// skills: worker-builder v3.9.2 · constants v6.5.0 · graphql-helper v3.4.0 — 27-12-2026
 //
 // 🔴 **بيقرا من `bosta_webhook_events` (جدول `bosta-webhook-status-receiver-worker`)
 //    ومايكتبش فيه ولا حرف ولا فهرس.** الجدول ده تبع أداة تانية، وأي
@@ -23,7 +23,7 @@
 //    Worker — الإرسال يدوي بالكامل من رقم موظف المتابعة.
 // ══════════════════════════════════════════════════════════════
 const TOOL_NAME      = 'bosta_delivery_follow_up';
-const WORKER_VERSION = '2.3.0';
+const WORKER_VERSION = '2.4.0';
 
 // ══════════════════════════════════════════════════════════════
 // §CONSTANTS
@@ -312,7 +312,7 @@ async function shopifyGQL(env, token, query, variables = {}, opName = 'shopify',
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     let resp, text;
     try {
-      resp = await fetch(`https://${env.SHOP_DOMAIN}/admin/api/2026-01/graphql.json`, {
+      resp = await fetch(`https://${env.SHOP_DOMAIN}/admin/api/2026-10/graphql.json`, {
         method:  'POST',
         headers: { 'Content-Type': 'application/json', 'X-Shopify-Access-Token': token },
         body:    JSON.stringify({ query, variables }),
