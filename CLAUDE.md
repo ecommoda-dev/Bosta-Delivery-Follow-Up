@@ -87,6 +87,7 @@ node check-log-values.mjs     # exit 0 قبل التسليم
 | ecommoda-worker-builder | v4.6.1 |
 | ecommoda-constants | v6.5.0 (§1 API Version فقط — باقي البنود ماتراجعتش) |
 | shopify-graphql-helper | v3.4.0 (بنود ترقية 2026-10 فقط §1B — باقي البنود ماتراجعتش) |
+| ecommoda-html-builder | v10.7.0 — الصفحة `Bosta-Delivery-Follow-Up.html` في هب `Delivery-COD-Operations-Center` (الريبو ده Worker وبس). محرّك الجدول: EcoTable v1.0.0 (28-12-2026) |
 
 > `ecommoda-constants` §7 ما اتراجعتش (التمريرة دي §1 API Version بس) — لو اتكتب الـ `tool`/`type` غلط في §7 هتبان في `log_value_alerts`.
 
