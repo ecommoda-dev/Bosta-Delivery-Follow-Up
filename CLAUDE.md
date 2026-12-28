@@ -4,7 +4,7 @@
 
 **بتعمل إيه:** قايمة يومية بشحنات بوسطة اللي العميل طلب **تأجيلها** (`exception_code = 3`) ولسه ما اتقفلتش.
 موظف متابعة الشحن بيبعت لكل عميل رسالة واتساب **يدوي من رقمه هو**، والأداة بتسجّل النتيجة بس.
-**الإصدار:** `2.4.0` (`WORKER_VERSION`)
+**الإصدار:** `2.5.0` (`WORKER_VERSION`)
 
 > 🔴 **الريبو ده Worker وبس.** الواجهة `Bosta-Delivery-Follow-Up.html` عايشة في ريبو الهب
 > `Delivery-COD-Operations-Center` (نفس نمط `Courier-Names` / `Partial-Delivery`). أي تعديل على الشاشة بيتعمل هناك.
@@ -25,12 +25,12 @@ tool في D1 : bosta_delivery_follow_up   ← wa_opened · followup_result · fo
 | `?action=` | النوع | بيعمل إيه |
 |---|---|---|
 | `get_config` | GET | `{ version }` لحارس النسخة |
-| `diag` | GET | الأسرار (أسماء/أطوال/بصمة) · D1 · **قراءة تجريبية من `bosta_webhook_events`** · OAuth · `read_orders` · **بيانات العميل راجعة ولا `null`** · `throttleStatus` و`actualQueryCost` |
+| `diag` | GET | الأسرار (أسماء/أطوال/بصمة) · D1 · **قراءة تجريبية من `bosta_webhook_events`** · OAuth · **`تطبيق شوبيفاي (Custom App)` و`شوبيفاي API version` (المطلوب · الفعلي)** · `read_orders` · **بيانات العميل راجعة ولا `null`** · `throttleStatus` و`actualQueryCost` |
 | `get_followups&days=N` | GET | القايمة + بيانات شوبيفاي + حالة المتابعة (افتراضي 3 أيام، أقصى 14) |
 | `get_events&trackingNumber=` | GET | (v2.1.0) سجل أحداث بوسطة لرقم تتبع (آخر 200 · أعمدة صريحة · بلا `raw_payload`) — لزرار «عرض السجل» في الواجهة |
 | `queue_summary&days=N` | GET | عدّادات الرئيسية بـ SQL مجمّع **بلا شوبيفاي** |
 | `record` | POST | `{ employee, action: opened\|result\|reopen, trackingNumber, eventId \| items[], result?, note? }` |
-| `get_logs` · `get_logs_count` · `get_logs_export` | GET | من §SHARED |
+| `get_logs` · `get_logs_count` · `get_logs_export` | GET | من §SHARED — `get_logs` بياخد `sortBy` (`date`·`time`·`employee`·`orderName`·`result`) و`sortDir` (`asc`/`desc`)؛ أي قيمة تانية = الافتراضي (`timestamp DESC`). `limit`/`offset` بحراسة `Number.isFinite` (1–100 · ≥ 0) |
 
 بلا endpoints دخول — الدخول من Worker الهب والموظف بيتبعت `employee` من الجلسة.
 
@@ -84,12 +84,12 @@ node check-log-values.mjs     # exit 0 قبل التسليم
 
 | المهارة | الإصدار |
 |---|---|
-| ecommoda-worker-builder | **v3.9.2** |
+| ecommoda-worker-builder | v4.6.1 |
 | ecommoda-constants | v6.5.0 (§1 API Version فقط — باقي البنود ماتراجعتش) |
 | shopify-graphql-helper | v3.4.0 (بنود ترقية 2026-10 فقط §1B — باقي البنود ماتراجعتش) |
 
 > `ecommoda-constants` §7 ما اتراجعتش (التمريرة دي §1 API Version بس) — لو اتكتب الـ `tool`/`type` غلط في §7 هتبان في `log_value_alerts`.
 
-آخر تحديث: 27-12-2026 — v2.4.0 (ترقية Shopify Admin API 2026-01 → 2026-10 — الـ URL بس؛ مستند GraphQL الوحيد اتأكد على 2026-10 بلا تعديل) · 15-10-2026 — v1.0.1 (`getAccessToken`: تنضيف `CLIENT_ID`/`CLIENT_SECRET`/`SHOP_DOMAIN` من المسافات + رسالة فشل OAuth فيها سبب شوبيفاي بدل «400» وبس — اتكشف من أول `diag` حقيقي) · v1.0.0 (الإصدار الأول)
+آخر تحديث: 28-12-2026 — v2.5.0 (worker-builder v4.6.1: `check-log-values.mjs` → v3.2 · سطرين `diag` لاسم الـ Custom App والـ API version الفعلي بثابت `SHOPIFY_API_VERSION` واحد · حراسة `parseInt` في `get_logs`) · 27-12-2026 — v2.4.0 (ترقية Shopify Admin API 2026-01 → 2026-10 — الـ URL بس؛ مستند GraphQL الوحيد اتأكد على 2026-10 بلا تعديل) · 15-10-2026 — v1.0.1 (`getAccessToken`: تنضيف `CLIENT_ID`/`CLIENT_SECRET`/`SHOP_DOMAIN` من المسافات + رسالة فشل OAuth فيها سبب شوبيفاي بدل «400» وبس — اتكشف من أول `diag` حقيقي) · v1.0.0 (الإصدار الأول)
 
 </div>

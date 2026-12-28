@@ -3,7 +3,7 @@
 // Worker: bosta-delivery-follow-up-worker — EcomModa
 // Tool:   متابعة التأجيلات — شحنات بوسطة تحت التوصيل وعليها محاولة توصيل أو أكتر، وإرسال واتساب يدوي
 //
-// skills: worker-builder v3.9.2 · constants v6.5.0 · graphql-helper v3.4.0 — 27-12-2026
+// skills: worker-builder v4.6.1 · constants v6.5.0 · graphql-helper v3.4.0 — 28-12-2026
 //
 // 🔴 **بيقرا من `bosta_webhook_events` (جدول `bosta-webhook-status-receiver-worker`)
 //    ومايكتبش فيه ولا حرف ولا فهرس.** الجدول ده تبع أداة تانية، وأي
@@ -23,7 +23,8 @@
 //    Worker — الإرسال يدوي بالكامل من رقم موظف المتابعة.
 // ══════════════════════════════════════════════════════════════
 const TOOL_NAME      = 'bosta_delivery_follow_up';
-const WORKER_VERSION = '2.4.0';
+const WORKER_VERSION = '2.5.0';
+const SHOPIFY_API_VERSION = '2026-10'; // ← ecommoda-constants §1 · مصدر واحد لـ shopifyGQL ولـ diag (⑨)
 
 // ══════════════════════════════════════════════════════════════
 // §CONSTANTS
@@ -46,7 +47,7 @@ const MAX_ROWS    = 600;   // حارس: تحت التوصيل بمحاولة ≥
 //   مصدر الحالة: شحنات تحت التوصيل (عابرة، عشرات لمئات) — مش حالة بتتراكم بلا سقف.
 //   ⚠️ القايمة دلوقتي أكبر من v1.x (كل المحاولات مش التأجيل بس) → حوالي ٥ نداءات شوبيفاي لـ ١٢٠ شحنة بدل نداء واحد.
 const ITEMS_PER_QUERY = 25;
-const MAX_RECORD_ITEMS = 20;     // حارس لصق على record بـ items[]
+const MAX_RECORD_ITEMS = 20;     // حارس لصق على record بـ items[] — ده الـ MAX_BATCH بتاع الأداة (⑪ ②) · 400 صريحة لو اتعدّى
 const MAX_MESSAGE_LEN  = 1000;   // سقف نص الرسالة المخزّن
 const MAX_SENDS_LIST   = 100;    // سقف قايمة مرات الإرسال لرقم تتبع واحد
 const SEND_DEDUPE_MS   = 15000;  // نفس الموظف + نفس الرقم خلال المدة دي = ضغطة مزدوجة مش إرسال تاني
@@ -312,7 +313,7 @@ async function shopifyGQL(env, token, query, variables = {}, opName = 'shopify',
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     let resp, text;
     try {
-      resp = await fetch(`https://${env.SHOP_DOMAIN}/admin/api/2026-10/graphql.json`, {
+      resp = await fetch(`https://${env.SHOP_DOMAIN}/admin/api/${SHOPIFY_API_VERSION}/graphql.json`, {
         method:  'POST',
         headers: { 'Content-Type': 'application/json', 'X-Shopify-Access-Token': token },
         body:    JSON.stringify({ query, variables }),
@@ -350,6 +351,36 @@ async function shopifyGQL(env, token, query, variables = {}, opName = 'shopify',
     return data;
   }
   throw lastErr || new Error(`${opName}: فشل غير معروف`);
+}
+
+// ─── §DIAG::shopifyApp — سطرين إلزاميين في `?action=diag` (worker-builder Step 5A ⑨) ───
+// ① أنهي Custom App الـ Worker واخد منه صلاحياته ② الإصدار المطلوب ↔ اللي شوبيفاي نفّذت بيه فعلًا.
+// مستقلة بنداءها: مابتحتاجش تعديل في `shopifyGQL`، ومابترميش — الفشل سطر أحمر لوحده.
+async function diagShopifyApp(env, token, apiVersion) {
+  const A = 'تطبيق شوبيفاي (Custom App)', V = 'شوبيفاي API version';
+  try {
+    const resp = await fetch(`https://${env.SHOP_DOMAIN}/admin/api/${apiVersion}/graphql.json`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Shopify-Access-Token': token },
+      body: JSON.stringify({ query: '{ currentAppInstallation { app { title apiKey } } }' }),
+    });
+    const served = resp.headers.get('X-Shopify-API-Version');
+    const version = {
+      ok: served === apiVersion, label: V,
+      detail: served
+        ? `المطلوب ${apiVersion} · الفعلي ${served}` + (served === apiVersion ? '' : ' — الأداة شغّالة على إصدار غير المكتوب في الكود')
+        : `المطلوب ${apiVersion} · شوبيفاي ما رجّعتش الهيدر X-Shopify-API-Version`,
+    };
+    const data = await resp.json().catch(() => null);
+    const app = data?.data?.currentAppInstallation?.app;
+    const why = data?.errors?.map?.(e => e.message).join(' | ') || `HTTP ${resp.status}`;
+    return [
+      { ok: !!app?.title, label: A, detail: app?.title ? `${app.title} · Client ID ${app.apiKey}` : `تعذّر — ${why}` },
+      version,
+    ];
+  } catch (e) {
+    return [{ ok: false, label: A, detail: e.message }, { ok: false, label: V, detail: `المطلوب ${apiVersion} · ${e.message}` }];
+  }
 }
 
 // ─── §SHOPIFY::fetchOrders — بيانات العميل وقت العرض بس (ما بتتخزّنش) ───
@@ -704,6 +735,9 @@ async function handleDiag(env, request) {
     push(false, 'شوبيفاي OAuth', `FAILED: ${e.message}`, 'CLIENT_ID/CLIENT_SECRET/SHOP_DOMAIN + Promote بعد أي سر');
   }
   if (token) {
+    // ⑨ اسم الـ Custom App + الإصدار المطلوب ↔ الفعلي (نفس شكل المصفوفة — hint مالوش لازمة هنا)
+    checks.push(...await diagShopifyApp(env, token, SHOPIFY_API_VERSION));
+
     try {
       const d = await shopifyGQL(env, token, '{ currentAppInstallation { accessScopes { handle } } }', {}, 'diagScopes');
       const scopes = (d.data.currentAppInstallation?.accessScopes || []).map(x => x.handle);
@@ -781,11 +815,14 @@ export default {
       // ─── §LOG-ENDPOINTS ──────────────────────────────────
       if (action === 'get_logs') {
         const params = logParamsFrom(url, TOOL_NAME);
+        // 🔴 parseInt('abc') → NaN · Math.min(NaN,100) → NaN → بيوصل لـ D1 كـ bind (shared-functions.md)
+        const limitRaw  = parseInt(url.searchParams.get('limit')  || '100', 10);
+        const offsetRaw = parseInt(url.searchParams.get('offset') || '0',   10);
         const entries = await getLogs(env.DB, {
           ...params,
           sortBy: url.searchParams.get('sortBy'), sortDir: url.searchParams.get('sortDir'),
-          limit:  parseInt(url.searchParams.get('limit')  || '100', 10),
-          offset: parseInt(url.searchParams.get('offset') || '0', 10),
+          limit:  Number.isFinite(limitRaw)  ? Math.min(Math.max(limitRaw, 1), 100) : 100,
+          offset: Number.isFinite(offsetRaw) ? Math.max(offsetRaw, 0) : 0,
         });
         return json({ ok: true, entries }, 200, request);
       }
